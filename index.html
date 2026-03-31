@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6MWD Clinical Tool</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 15px; display: flex; justify-content: center; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        
+        /* Logo Styling */
+        .logo-container { text-align: center; margin-bottom: 15px; }
+        .logo-container img { max-width: 100%; height: auto; border-radius: 8px; }
+
+        h2 { color: #1a73e8; text-align: center; margin-bottom: 20px; margin-top: 0; }
+        
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #444; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
+        .btn-calc { background-color: #28a745; color: white; }
+        .btn-eval { background-color: #007bff; color: white; }
+        .btn-reset { background-color: #6c757d; color: white; margin-top: 20px; font-size: 12px; padding: 8px; }
+
+        #prediction-output { background: #e8f5e9; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: center; border: 1px solid #c8e6c9; font-size: 18px; }
+        #evaluation-section { margin-top: 20px; padding-top: 20px; border-top: 2px solid #eee; }
+        #final-result { margin-top: 15px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
+        
+        .normal { background: #d4edda; color: #155724; }
+        .mild { background: #fff3cd; color: #856404; }
+        .moderate { background: #ffeeba; color: #856404; border: 1px solid #ffeeaa; }
+        .severe { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo-container">
+        <img src="logo_comp.jpg" alt="Clinic Logo" onerror="this.style.display='none'">
+    </div>
+
+    <h2>6MWD Evaluator</h2>
+    
+    <div class="input-group">
+        <label>Gender</label>
+        <select id="gender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+        </select>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+        <div class="input-group" style="flex: 1;">
+            <label>Age (yrs)</label>
+            <input type="number" id="age" placeholder="60">
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label>Height (cm)</label>
+            <input type="number" id="height" placeholder="175">
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="weight" placeholder="80">
+    </div>
+
+    <button class="btn btn-calc" onclick="doCalc()">STEP 1: Calculate Expected</button>
+
+    <div id="prediction-output" style="display:none;">
+        Predicted: <strong id="val-pred">0</strong> meters
+    </div>
+
+    <div id="evaluation-section" style="display:none;">
+        <div class="input-group">
+            <label style="color: #007bff;">Actual Walked Distance (m)</label>
+            <input type="number" id="actual" placeholder="Enter distance">
+        </div>
+        <button class="btn btn-eval" onclick="doEval()">STEP 2: Evaluate Results</button>
+        
+        <div id="final-result" style="display:none;">
+            Percentage: <span id="val-per">0%</span><br>
+            <div id="val-judg" style="margin-top:10px; font-size: 1.2em;"></div>
+        </div>
+    </div>
+
+    <button class="btn btn-reset" onclick="window.location.reload()">Clear All</button>
+</div>
+
+<script>
+    var predVal = 0;
+
+    function doCalc() {
+        var g = document.getElementById('gender').value;
+        var a = parseFloat(document.getElementById('age').value);
+        var h = parseFloat(document.getElementById('height').value);
+        var w = parseFloat(document.getElementById('weight').value);
+
+        if (!a || !h || !w) {
+            alert("Please fill Age, Height, and Weight.");
+            return;
+        }
+
+        if (g === 'male') {
+            predVal = (7.57 * h) - (5.02 * a) - (1.76 * w) - 309;
+        } else {
+            predVal = (2.11 * h) - (2.29 * w) - (5.78 * a) + 667;
+        }
+
+        document.getElementById('val-pred').innerText = predVal.toFixed(0);
+        document.getElementById('prediction-output').style.display = 'block';
+        document.getElementById('evaluation-section').style.display = 'block';
+    }
+
+    function doEval() {
+        var act = parseFloat(document.getElementById('actual').value);
+        if (!act) {
+            alert("Please enter the walked distance.");
+            return;
+        }
+
+        var percent = (act / predVal) * 100;
+        var resDiv = document.getElementById('final-result');
+        var judgDiv = document.getElementById('val-judg');
+
+        resDiv.style.display = 'block';
+        document.getElementById('val-per').innerText = percent.toFixed(1) + "%";
+        
+        resDiv.className = ""; 
+        if (percent >= 80) {
+            resDiv.classList.add('normal');
+            judgDiv.innerText = "Normal";
+        } else if (percent >= 60) {
+            resDiv.classList.add('mild');
+            judgDiv.innerText = "Mild Impairment";
+        } else if (percent >= 40) {
+            resDiv.classList.add('moderate');
+            judgDiv.innerText = "Moderate Impairment";
+        } else {
+            resDiv.classList.add('severe');
+            judgDiv.innerText = "Severe Impairment";
+        }
+    }
+</script>
+
+</body>
+</html>
